@@ -1,0 +1,35 @@
+services:
+  backend:
+    build: ./apps/backend
+    env_file: ${HUB_ENV_FILE:-.env}
+    ports:
+      - "127.0.0.1:${HUB_API_PORT:-8000}:8000"
+    volumes:
+      - ${HUB_SECRETS_SOURCE:-./.secrets}:/run/hub-secrets:ro
+      - oauth:/var/lib/hub-oauth
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready',timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+  web:
+    build:
+      context: ./apps/web
+      args:
+        API_BASE_URL: ${API_BASE_URL:-http://backend:8000}
+    environment:
+      APP_MODE: ${APP_MODE:-demo}
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      NEXT_PUBLIC_FIREBASE_API_KEY: ${NEXT_PUBLIC_FIREBASE_API_KEY:-}
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:-}
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${NEXT_PUBLIC_FIREBASE_PROJECT_ID:-}
+      NEXT_PUBLIC_FIREBASE_APP_ID: ${NEXT_PUBLIC_FIREBASE_APP_ID:-}
+    ports:
+      - "127.0.0.1:${HUB_WEB_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  oauth:

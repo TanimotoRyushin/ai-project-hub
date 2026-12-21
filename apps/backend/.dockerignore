@@ -1,0 +1,9 @@
+.venv
+__pycache__
+.pytest_cache
+tests
+.env*
+.secrets
+client_secret*.json
+google-*.json
+*.sqlite3*

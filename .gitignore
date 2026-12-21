@@ -1,0 +1,21 @@
+.env
+.env.*
+!.env.example
+.secrets/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+# Google credential downloads and per-machine state
+client_secret*.json
+google-adc.json
+google-oauth.json
+*.sqlite3
+*.sqlite3-*
+
+# Local distribution archives
+/dist/

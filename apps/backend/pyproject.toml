@@ -1,0 +1,19 @@
+[project]
+name = "ai-project-hub-backend"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi==0.165.1",
+  "fastmcp==4.2.6",
+  "pydantic==2.14.4",
+  "firebase-admin",
+  "google-auth",
+  "httpx",
+  "uvicorn",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
