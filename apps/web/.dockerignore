@@ -1,0 +1,8 @@
+node_modules
+.next
+*.tsbuildinfo
+.env*
+.secrets
+client_secret*.json
+google-*.json
+*.sqlite3*

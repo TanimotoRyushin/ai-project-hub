@@ -18,7 +18,8 @@
 
 | シート | 固有カラム | 制約・参照 |
 | --- | --- | --- |
-| Users | `firebase_uid:text, username?:text, display_name:text, mcp_identities:JSON=[], active:bool=true` | UID・正規化済みユーザー名は環境内一意。MCPのissuer・subjectのペアも環境内一意で、管理者が事前登録する。メールはFirebase側 |
+| Users | `firebase_uid?:text, username?:text, display_name:text, mcp_identities:JSON=[], active:bool=true` | UID・正規化済みユーザー名は環境内一意。MCPのissuer・subjectのペアも環境内一意で、管理者が事前登録する。Sheets認証ではusername必須でFirebase UIDは不要 |
+| PasswordCredentials | `user_id:ref, password_hash:text` | Sheets認証専用の拡張タブ。Users.idと1対1。ハッシュ形式は `scrypt-v1$<salt hex>$<digest hex>`。v1基本スキーマのチェックサム対象外とし、別途見出しを検査 |
 | Workspaces | `name:text, icon:text=folder, theme_color:color=#475569, timezone:text, management_sheet_id?:text, drive_folder_id?:text, instructions:text="", enabled:bool=true, provisioning:enum=pending` | IANA TZ。readyで2つのGoogle ID必須、環境内で各ID一意。provisioningはpending/ready/needs_repair |
 | Memberships | `workspace_id:ref, user_id:ref, role:enum=owner, active:bool=true` | Workspaces・Usersを参照。ペア一意。有効なOwnerを最低1件保持 |
 | StorageConnections | `workspace_id:ref, user_id:ref, google_sub:text, account_label:text, credential_ref:text, scopes:JSON, status:enum=pending, authorized_at?:datetime` | Workspaces・Users参照。初期はワークスペース当たり1有効接続。statusはpending/active/revoked/reauth_required。credential_refは秘密ストアの不透明参照 |

@@ -4,13 +4,15 @@
 
 ## 目的と利用者
 
+標準運用は利用者1人につき自分のPC、専用Google接続設定、空の管理ブック1冊。クローンから設定、初期化、起動、再設定までを各自で完結できること。アプリはPC内に限定して公開し、Googleへのネットワーク接続を必要とする。
+
 開発者本人がタスクとプロジェクト資料を管理し、AIを切り替えても決定事項や作業を再開できる。初期運用は招待なしのOwner利用。権限モデルは将来のAdmin・Member・Viewerを考慮する。業務環境と個人環境は独立させ、環境間の導線はURLランチャーを基本案とする。
 
 ## 機能要件と受入条件
 
 | ID | 確定要件 | 受入条件 |
 | --- | --- | --- |
-| F01 | FirebaseによるGoogleログイン・ユーザー名＋パスワード・再設定 | 事前登録したアカウントで各ログインを利用できる。登録外の利用者は入れない。試行制限と共通エラーを確認する |
+| F01 | 管理ブックによるユーザー名＋パスワード・管理者再設定。Firebaseは既存環境向けの選択肢 | 事前登録したアカウントで各ログインを利用できる。登録外の利用者は入れない。試行制限と共通エラーを確認する |
 | F02 | ワークスペースと設定 | 名前、アイコン、色、Googleアカウント、Sheets/Drive ID、IANA TZ、ステータス・優先度・カスタム項目・共通指示・有効状態を管理できる。別ワークスペースのIDを送っても参照できない |
 | F03 | プロジェクト | 背景・目的・ゴール・技術・状態・日程と、タスク、アセット、共通指示、決定、引き継ぎ、リンク、履歴を確認できる。改名後もIDで参照できる |
 | F04 | タスク | 作成・詳細・更新・完了・検索・絞り込み・アーカイブ・復元ができる。リストとカンバンで状態が一致する。優先度、期限、見積もり、日時、親子進捗、着手可否を表示する |
@@ -26,8 +28,8 @@
 
 ## 品質と対象外
 
-- Next.js / TypeScript / Tailwind CSS / shadcn/ui、FastAPI / Pydantic / FastMCP（Streamable HTTP）、Sheets / Drive、Firebase Authentication / OAuth 2.0、Apps Script、Docker Compose / Cloud Run、Secret Manager、GitHub Actions、pytest / Vitest / Playwrightを使用する。
+- Next.js / TypeScript / Tailwind CSS / shadcn/ui、FastAPI / Pydantic / FastMCP（Streamable HTTP）、Sheets / Drive、Sheets認証（任意でFirebase Authentication） / OAuth 2.0、Apps Script、Docker Compose / Cloud Run、Secret Manager、GitHub Actions、pytest / Vitest / Playwrightを使用する。
 - Sheetsが構造化データの正本。Driveが資料の保存先。会話ログ同期や有料LLM APIは使わない。RESTとMCPは同じビジネスロジックを共有する。
 - PCとスマートフォンに対応し、モバイルではタスク確認・登録・状態変更・稼働記録を優先する。アクセシビリティと通信・競合時の回復を[画面設計](ui.md)で定義する。
-- 追加料金0円は運用目標とする。実費の判定は[運用設計](deployment.md)で行う。パスワード、Google APIのサーバー側資格情報、更新トークンはSheetsに保存しない。
+- 追加料金0円は運用目標とする。実費の判定は[運用設計](deployment.md)で行う。管理ブックにはソルト付きパスワードハッシュのみを登録する。平文パスワード、Google APIのサーバー側資格情報、更新トークンはSheetsに保存しない。
 - 対象外は招待UI、リアルタイム共同編集、SaaS課金、別DBへの実移行、RAG、全会話ログ、独自ファイルバージョン管理、GitHub・Slack・Calendar API連携、作業タイマー、ガント、テンプレート管理、プッシュ、ネイティブアプリ。有料LLM APIは採用しない。

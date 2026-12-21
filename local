@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/apps/backend"
+if [ -f ../../.secrets/local/api-port ]; then
+    HUB_LOCAL_API_PORT=$(cat ../../.secrets/local/api-port)
+    export HUB_LOCAL_API_PORT
+fi
+exec uv run --frozen python -m scripts.local "$@"

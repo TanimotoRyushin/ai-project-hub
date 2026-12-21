@@ -2,7 +2,9 @@
 
 FastMCPをFastAPIにマウントして `/mcp` で Streamable HTTP を提供する。MCP側のlifespanを親アプリに統合する。初期はステートレスのリクエスト処理を候補にし、通信形式やプロトコルバージョンを実機で確認する。 [FastMCP HTTP deployment](https://gofastmcp.com/docs/deployment/http) · [MCP Transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
 
-Phase 1のローカルデモは `APP_MODE=demo` と `DEMO_MCP_TOKEN` の両方を設定したときに有効になる。Bearerで渡したデモ用トークンを検証し、RESTと同じサービスでワークスペースの一覧・詳細・作成予約を処理する。GoogleモードでのMCP公開は認可サーバーの選定と接続検証後とする。
+Phase 1のローカルデモは `APP_MODE=demo` と `DEMO_MCP_TOKEN` の両方を設定したときに有効になる。Bearerで渡したデモ用トークン（`hub.read`・`hub.write`・`hub.admin`）を検証し、RESTと同じサービスを `apps/backend/hub/mcp_tools.py` から呼ぶ。ワークスペース、ダッシュボード、プロジェクト、タスク、子タスク、完了・取り消し、一括変更・アーカイブ・復元、依存、タグ、カスタム項目、作業時間、日報・週報のツールを提供する。Phase 5・6のツールは後述。ローカル運用（`./local start`）では、`./local mcp` で作る個人用トークンを設定すると、同じツールをループバックの `/mcp` で提供し、操作者はインストールのOwnerとする。Ownerは呼び出しごとに管理ブックで有効性を確認する。外部公開するGoogleモードのMCPは、認可サーバーの選定と接続検証後とする。
+
+実装上の補足: 状態変更は `complete_task`・`reopen_task` に分け、いずれも `etag` と `idempotency_key` を受け取る。一括系は `task_ids` だけで呼ぶとプレビューを返して書き込まず、`preview_token` と新しい冪等キーで呼んだときに確定する。両方の指定は `invalid_input`。エラー本文は `{error:{code,message,request_id,details?}}` のJSON文字列を `isError:true` のテキストとして返す。
 
 ## 入出力と認可
 
@@ -75,6 +77,16 @@ Phase 1のローカルデモは `APP_MODE=demo` と `DEMO_MCP_TOKEN` の両方�
 
 ## 接続の設計と検証
 
+Phase 1の第一候補はFastMCP OAuth Proxyと専用Google OIDCクライアントの組み合わせ。MCPの認可用クライアントを設け、`issuer + subject` の事前登録でHubユーザーに対応付ける。固定の署名鍵と認可状態の永続ストアを用意でき、運用者が失効を確認できる場合に採用する。既存の組織認可サーバーでクライアント登録とMCP向けaudienceを利用できる環境では、その直接利用も比較する。 [FastMCP OAuth Proxy](https://gofastmcp.com/docs/servers/auth/oauth-proxy) · [MCP認可仕様](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
+
+専用実機では、認可メタデータ取得、PKCE付き認可、クライアント登録、`tools/list`、許可された読取、権限外の書込、再起動後のセッション、失効後の401の順に確認する。別audience、未登録subject、許可外Originでも拒否を確認する。ClaudeとClaude Codeの接続実測と公開可否はPhase 4で確認する。
+
 Remote MCPはHTTPS、OAuthの保護リソースメタデータ、認可サーバーメタデータ、PKCE、リソース向けaudience、スコープ、失効を検証する。2026-07-28 と互換対象の2025-11-25をレビューし、クライアントが実際に使う登録方式を測る。CIMD、事前登録、旧クライアント用DCRの必要性を接続試験で確認する。FirebaseログインやDriveのトークンをMCPアクセストークンとして転用しない。認可サーバー方式の選定は[未決事項](roadmap.md#レビューが必要な事項)として扱う。 [MCP 2026-07-28 認可](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) · [MCP 2025-11-25 認可](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
 
 Claude CodeはHTTPの公開またはローカル試験先、ClaudeのカスタムコネクタはAnthropic側から到達可能なHTTPS 443で検証する。Plan・管理設定・OAuth接続・読み取り・限定書き込み・失効をそれぞれ記録する。ChatGPT PlusはGoogle Drive公式連携を利用してテスト資料の読み取り・書き込みの可否と対象形式を確認する。独自MCPやDrive書き込みを機能要件の前提に置かず、操作はWebで完結できるようにする。 [Claude Code MCP](https://code.claude.com/docs/en/mcp) · [Claudeカスタムコネクタ](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) · [ChatGPTのGoogle Drive連携](https://help.openai.com/en/articles/10929079-google-drive-app-and-setup-in-chatgpt)
+
+デモ用MCPでは `get_dashboard` と `get_report_context` がRESTと共通のサービスからダッシュボードと期間集計を読み取る。Google接続環境のMCPは引き続き無効。
+
+## Phase 5・6で追加したツール
+
+`get_project_context`、`get_project_instructions`、`update_project_instructions`、`list_decisions`、`save_decision`、`list_handoffs`、`get_latest_handoff`、`save_handoff`、`list_external_links`、`save_external_link`、`get_changes`、`list_assets`、`read_asset`、`register_asset`、`create_asset`、`update_asset`、`list_recurring_tasks`、`create_recurring_task`、`update_recurring_task`、`disable_recurring_task`、`update_time_entry`、`get_time_summary` を追加した。`list_time_entries` と `list_reports` は絞り込みに対応した。設計表の全ツールを提供する。Docsへの書き出しと整合性の修復はWeb画面の操作とし、MCPには公開しない。
